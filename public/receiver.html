@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>接收方 Receiver</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body {
+      margin: 0;
+      background: #f5f5f7;
+      font-family: -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: #111827;
+    }
+    .card {
+      width: 100%;
+      max-width: 720px;
+      background: #fff;
+      padding: 28px;
+      border-radius: 16px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.07);
+      border: 1px solid rgba(148,163,184,0.18);
+    }
+    h2 { margin: 0; font-size: 22px; }
+    p { font-size: 14px; color: #6b7280; }
+    button {
+      margin-top: 18px;
+      padding: 9px 22px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover { background: #1e40af; }
+    #qr-section { margin-top: 20px; display: none; }
+    #received {
+      margin-top: 22px;
+      padding: 14px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      min-height: 80px;
+      white-space: pre-wrap;
+      font-size: 15px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h2>接收方（Receiver）</h2>
+    <p>生成二维码后，另一台设备作为发送方（Sender）扫描并输入要发送的内容。</p>
+
+    <button id="btn-start">生成接收二维码</button>
+
+    <div id="info" style="margin-top: 14px; font-size:14px;"></div>
+
+    <div id="qr-section">
+      <canvas id="qrcode"></canvas>
+    </div>
+
+    <h3 style="margin-top:24px; font-size:18px;">收到的内容：</h3>
+    <div id="received">等待发送...</div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+  <script>
+    let currentChannel = null;
+    let pollTimer = null;
+
+    document.getElementById("btn-start").onclick = async () => {
+      const res = await fetch("/api/channel/create", { method: "POST" }).then(r => r.json());
+      currentChannel = res.channel;
+
+      document.getElementById("info").innerHTML = 
+        `将此二维码提供给发送方扫描：<br><a href="${res.url}" target="_blank">${res.url}</a>`;
+
+      document.getElementById("qr-section").style.display = "block";
+
+      QRCode.toCanvas(
+        document.getElementById("qrcode"),
+        res.url,
+        { width: 180 }
+      );
+
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(pollOnce, 2000);
+
+      document.getElementById("received").innerText = "等待发送...";
+    };
+
+    async function pollOnce() {
+      if (!currentChannel) return;
+
+      const res = await fetch(`/api/channel/poll?channel=${currentChannel}`).then(r => r.json());
+
+      if (res.status === "delivered") {
+        document.getElementById("received").innerText = res.text;
+        clearInterval(pollTimer);
+        currentChannel = null;
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,50 +1,41 @@
-/**
- * For more details on how to configure Wrangler, refer to:
- * https://developers.cloudflare.com/workers/wrangler/configuration/
- */
 {
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "noteweb",
-	"main": "src/index.ts",
-	"compatibility_date": "2025-11-25",
-	"compatibility_flags": [
-		"global_fetch_strictly_public"
-	],
-	"assets": {
-		// The path to the directory containing the `index.html` file to be served at `/`
-		"directory": "./public"
-	},
-	"observability": {
-		"enabled": true
-	}
-	/**
-	 * Smart Placement
-	 * Docs: https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
-	 */
-	// "placement": { "mode": "smart" }
-	/**
-	 * Bindings
-	 * Bindings allow your Worker to interact with resources on the Cloudflare Developer Platform, including
-	 * databases, object storage, AI inference, real-time communication and more.
-	 * https://developers.cloudflare.com/workers/runtime-apis/bindings/
-	 */
-	/**
-	 * Environment Variables
-	 * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
-	 */
-	// "vars": { "MY_VARIABLE": "production_value" }
-	/**
-	 * Note: Use secrets to store sensitive data.
-	 * https://developers.cloudflare.com/workers/configuration/secrets/
-	 */
-	/**
-	 * Static Assets
-	 * https://developers.cloudflare.com/workers/static-assets/binding/
-	 */
-	// "assets": { "directory": "./public/", "binding": "ASSETS" }
-	/**
-	 * Service Bindings (communicate between multiple Workers)
-	 * https://developers.cloudflare.com/workers/wrangler/configuration/#service-bindings
-	 */
-	// "services": [{ "binding": "MY_SERVICE", "service": "my-service" }]
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "noteweb",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-11-25",
+
+  "assets": {
+    "directory": "./public"
+  },
+
+  "observability": {
+    "enabled": true
+  },
+
+  // 一次性密语用的 KV（id / preview_id 用你自己的）
+  "kv_namespaces": [
+    {
+      "binding": "NOTES",
+      "id": "7d92ca72cd514710b25f09be3acc79b8",
+      "preview_id": "69838afbe6794dbfa5fe25359e5a7746"
+    }
+  ],
+
+  // 反向通道用的 Durable Object
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CHANNEL",
+        "class_name": "ChannelDurableObject"
+      }
+    ]
+  },
+
+  // 第一次用 DO 必须有一个 migration
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ChannelDurableObject"]
+    }
+  ]
 }
